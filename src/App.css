@@ -1,0 +1,65 @@
+/* Core container centering the layout on the landing screen */
+.home-choice-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  font-family: Arial, sans-serif;
+  background-color: #f4f7f6;
+  margin: 0;
+}
+
+/* Landing view header headline */
+.home-choice-wrapper h1 {
+  color: #333;
+  margin-bottom: 30px;
+  font-size: 2.5rem;
+  font-weight: 700;
+}
+
+/* Flexbox container for action redirect items */
+.portal-buttons-container {
+  display: flex;
+  gap: 20px;
+}
+
+/* Base structural classes shared among routing anchor cards */
+.portal-link {
+  padding: 15px 30px;
+  color: white;
+  text-decoration: none;
+  border-radius: 5px;
+  font-weight: bold;
+  font-size: 16px;
+  text-align: center;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.portal-link:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+}
+
+.portal-link:active {
+  transform: translateY(0);
+}
+
+/* Specific theme configuration for the User Link navigation element */
+.portal-link.user-theme {
+  background-color: #0275d8;
+}
+
+.portal-link.user-theme:hover {
+  background-color: #025aa5;
+}
+
+/* Specific theme configuration for the Admin Link navigation element */
+.portal-link.admin-theme {
+  background-color: #d9534f;
+}
+
+.portal-link.admin-theme:hover {
+  background-color: #c9302c;
+}

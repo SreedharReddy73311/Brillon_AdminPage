@@ -1,0 +1,115 @@
+/* src/admin/style/AdminDashboard.module.css */
+
+/* ==========================================================================
+   PARENT CONTAINER GRID LAYOUT
+   ========================================================================== */
+.dashboardContainer {
+    display: flex;
+    min-height: 100vh;
+    height: 100vh;
+    font-family: system-ui, -apple-system, sans-serif;
+    position: relative;
+    box-sizing: border-box;
+    overflow: hidden;
+    transition: background-color 0.3s ease, color 0.3s ease;
+    
+    /* 🌟 RECTIFIED: Absolute edge locking alignments to destroy left/bottom white spaces */
+    width: 100vw;
+    max-width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    left: 0;
+    top: 0;
+}
+
+/* 🌟 DYNAMIC THEME SCHEMES (Handles global color swapping via CSS properties) */
+.dashboardContainer[data-theme='dark'] {
+    background-color: #0f172a;
+    color: #f8fafc;
+}
+
+.dashboardContainer[data-theme='light'] {
+    background-color: #f1f5f9;
+    color: #0f172a;
+}
+
+/* ==========================================================================
+   RIGHT CONTENT SCROLLABLE CANVAS STRATIFICATION
+   ========================================================================== */
+.mainContent {
+    flex: 1;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    min-width: 0; /* Critical: Prevents flexible tables from expanding past container box edges */
+    width: 100%;
+    height: 100vh;
+    overflow-y: auto; /* Restricts scrolling only to your inside table/card directory view */
+    box-sizing: border-box;
+}
+
+.workspaceInnerBlock {
+    width: 100%;
+    display: block;
+    box-sizing: border-box;
+}
+
+/* ==========================================================================
+   ACCESS DENIED SECURITY SCREEN LAYOUTS
+   ========================================================================== */
+.accessDeniedWrapper {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+    justify-content: center;
+    align-items: center;
+    background: #0f172a;
+    color: #f8fafc;
+    font-family: sans-serif;
+    box-sizing: border-box;
+}
+
+.accessDeniedCard {
+    text-align: center;
+}
+
+.accessDeniedCard p {
+    color: #94a3b8;
+}
+
+/* ==========================================================================
+   PLACEHOLDER FALLBACK TEMPLATE BLOCKS
+   ========================================================================== */
+.placeholderCard {
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 2rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    border: 1px solid #e2e8f0;
+}
+
+.placeholderTitle {
+    margin: 0 0 1rem 0;
+    color: #1e293b;
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.placeholderText {
+    color: #64748b;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin: 0;
+}
+
+/* ==========================================================================
+   RESPONSIVE LAYOUT MEDIA BREAKPOINTS
+   ========================================================================== */
+@media (max-width: 768px) {
+    /* Tighten right padding down on mobile viewports to reclaim whitespace */
+    .mainContent {
+        padding: 1.25rem;
+        gap: 1.25rem;
+    }
+}

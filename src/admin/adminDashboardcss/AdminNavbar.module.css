@@ -1,0 +1,216 @@
+/* ==========================================================================
+   CORE SIDEBAR LAYOUT FRAMEWORK
+   ========================================================================== */
+.sidebar {
+  width: 260px;
+  min-width: 260px;
+  height: 100vh;
+  padding: 2rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-sizing: border-box;
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+/* 🌟 Light Theme State Management Base */
+.sidebar[data-theme='light'] {
+  background-color: #ffffff;
+  border-right: 1px solid #e2e8f0;
+  color: #0f172a;
+}
+
+/* 🌟 Dark Theme State Management Base */
+.sidebar[data-theme='dark'] {
+  background-color: #1e293b;
+  border-right: 1px solid #334155;
+  color: #f8fafc;
+}
+
+.logoArea {
+  margin-bottom: 3rem;
+  text-align: center;
+}
+
+.logoArea h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0 0 0.25rem 0;
+  letter-spacing: -0.5px;
+}
+
+/* Dynamic subtitles color handling */
+.sidebar[data-theme='light'] .logoArea span { color: #94a3b8; }
+.sidebar[data-theme='dark'] .logoArea span { color: #64748b; }
+
+/* ==========================================================================
+   NAVIGATION MENU BUTTON STYLES & ICONS
+   ========================================================================== */
+.navMenu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  background-color: transparent;
+  box-sizing: border-box;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Link variations for LIGHT mode context maps */
+.sidebar[data-theme='light'] .navItem { color: #475569; }
+.sidebar[data-theme='light'] .navItem:hover { background-color: rgba(148, 163, 184, 0.15); }
+.sidebar[data-theme='light'] .navItem[data-active='true'] {
+  color: #2563eb;
+  background-color: #f1f5f9;
+  font-weight: 700;
+}
+
+/* Link variations for DARK mode context maps */
+.sidebar[data-theme='dark'] .navItem { color: #94a3b8; }
+.sidebar[data-theme='dark'] .navItem:hover { background-color: rgba(255, 255, 255, 0.05); }
+.sidebar[data-theme='dark'] .navItem[data-active='true'] {
+  color: #38bdf8;
+  background-color: #334155;
+  font-weight: 700;
+}
+
+.navIcon {
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   BOTTOM ACTIONS & SWITCH CONSOLE IMPLEMENTATIONS
+   ========================================================================== */
+.bottomActionContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem 0;
+  width: 100%;
+}
+
+.themeToggleBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.875rem;
+  transition: all 0.2s ease;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.sidebar[data-theme='light'] .themeToggleBtn { background-color: #cbd5e1; color: #0f172a; }
+.sidebar[data-theme='dark'] .themeToggleBtn { background-color: #334155; color: #f8fafc; }
+
+.logoutBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  background-color: #fee2e2;
+  color: #b91c1c;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  margin: 0;
+  transition: background-color 0.2s ease;
+}
+
+.logoutBtn:hover {
+  background-color: #fca5a5;
+}
+
+/* ==========================================================================
+   RESPONSIVE MEDIA BREAKPOINTS
+   ========================================================================== */
+@media (max-width: 768px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: -260px;
+    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .sidebarOpen {
+    left: 0;
+  }
+
+  .mobileMenuBtn {
+    position: fixed;
+    top: 1rem;
+    left: 1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    width: 2.5rem;
+    height: 2.5rem;
+    background: #2563eb;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    padding: 0.5rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    z-index: 101;
+    align-items: center;
+  }
+
+  .mobileMenuBtn span {
+    width: 1.5rem;
+    height: 3px;
+    background-color: #ffffff;
+    border-radius: 10px;
+    transition: all 0.2s ease;
+    position: relative;
+  }
+
+  .mobileMenuBtnOpen span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .mobileMenuBtnOpen span:nth-child(2) { opacity: 0; }
+  .mobileMenuBtnOpen span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+  .sidebarOverlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.6);
+    backdrop-filter: blur(2px);
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+    z-index: 99;
+  }
+
+  .sidebarOverlayVisible {
+    opacity: 1;
+    visibility: visible;
+  }
+}
