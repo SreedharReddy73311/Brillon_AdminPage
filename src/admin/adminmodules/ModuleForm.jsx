@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import styles from '../Adminmodulescss/AdminCourses.module.css';
 
-export default function ModuleForm({ selectedCourseId, modulesCount, createModule, onLogTrigger, hideDeeperForms, onToggleDeeper, theme }) {
+export default function ModuleForm({ selectedCourseId, modulesCount, createModule, onLogTrigger, hideDeeperForms, onToggleDeeper, theme, noCardWrapper }) {
   const [newModuleName, setNewModuleName] = useState('');
   const themeClass = theme === 'dark' ? styles.darkTheme : styles.lightTheme;
 
@@ -21,27 +21,26 @@ export default function ModuleForm({ selectedCourseId, modulesCount, createModul
     }
   };
 
-  return (
-    <div className={`${styles.courseCard} ${themeClass}`}>
-      <h4 className={styles.formTitle}>+ Add Module to Course</h4>
-      <form onSubmit={handleSubmit}>
-        <div className={styles.courseFormGroup}>
-          <input 
-            type="text" 
-            className={styles.courseInput} 
-            placeholder="Module Name" 
-            value={newModuleName} 
-            onChange={e => setNewModuleName(e.target.value)} 
-            disabled={!selectedCourseId} 
-            required 
-          />
-        </div>
+  const formContent = (
+    <form onSubmit={handleSubmit}>
+      <div className={styles.courseFormGroup}>
+        <input 
+          type="text" 
+          className={styles.courseInput} 
+          placeholder="Module Name" 
+          value={newModuleName} 
+          onChange={e => setNewModuleName(e.target.value)} 
+          disabled={!selectedCourseId} 
+          required 
+        />
+      </div>
+      
+      <div className={styles.verticalFlexButtonsGroup}>
+        <button type="submit" className={styles.courseButton} disabled={!selectedCourseId}>
+          Add Module
+        </button>
         
-        <div className={styles.verticalFlexButtonsGroup}>
-          <button type="submit" className={styles.courseButton} disabled={!selectedCourseId}>
-            Add Module
-          </button>
-          
+        {!noCardWrapper && (
           <button 
             type="button"
             onClick={onToggleDeeper}
@@ -50,8 +49,19 @@ export default function ModuleForm({ selectedCourseId, modulesCount, createModul
           >
             {hideDeeperForms ? '🔓 Open Sub-Forms View' : '🔒 Stop/Hide Sub-Forms View'}
           </button>
-        </div>
-      </form>
+        )}
+      </div>
+    </form>
+  );
+
+  if (noCardWrapper) {
+    return formContent;
+  }
+
+  return (
+    <div className={`${styles.courseCard} ${themeClass}`}>
+      <h4 className={styles.formTitle}>+ Add Module to Course</h4>
+      {formContent}
     </div>
   );
 }

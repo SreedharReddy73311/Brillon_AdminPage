@@ -11,16 +11,38 @@ import AssignmentForm from './AssignmentForm';
 import styles from '../Adminmodulescss/AdminCourses.module.css';
 
 export default function AdminCourses({ token, onLogTrigger, theme }) {
+  const [selectedDeptId, setSelectedDeptId] = useState('');
+  const [selectedCatId, setSelectedCatId] = useState('');
+  const [selectedDomId, setSelectedDomId] = useState('');
   const [selectedCourseId, setSelectedCourseId] = useState('');
   const [selectedModuleId, setSelectedModuleId] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('');
   const [selectedTopicId, setSelectedTopicId] = useState('');
   const [hideDeeperForms, setHideDeeperForms] = useState(false);
+  const [activeStep, setActiveStep] = useState(1);
+
+  // Gemini AI Generation States
+  const [geminiKey, setGeminiKey] = useState(() => localStorage.getItem('brillon_gemini_api_key') || '');
+  const [isConfigOpen, setIsConfigOpen] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [generationLogs, setGenerationLogs] = useState([]);
+  const [numModulesToGenerate, setNumModulesToGenerate] = useState(2);
+  const [selectedModel, setSelectedModel] = useState('gemini-2.5-flash');
+  const [useBackendProxy, setUseBackendProxy] = useState(() => {
+    return localStorage.getItem('brillon_use_backend_proxy') === 'true';
+  });
+  const [proxyUrl, setProxyUrl] = useState(() => {
+    return localStorage.getItem('brillon_backend_proxy_url') || 'http://localhost:5000';
+  });
 
   const [counts, setCounts] = useState({ departments: 0, categories: 0, domains: 0, tracks: 0 });
   const [activeMetricView, setActiveMetricView] = useState('departments'); 
   const [treeListData, setTreeListData] = useState([]);
   const [loadingMetrics, setLoadingMetrics] = useState(false);
+
+  const [departmentsList, setDepartmentsList] = useState([]);
+  const [categoriesList, setCategoriesList] = useState([]);
+  const [domainsList, setDomainsList] = useState([]);
+  const [tracksList, setTracksList] = useState([]);
 
   const [editingItem, setEditingItem] = useState(null);
   const [editNameValue, setEditNameValue] = useState('');
@@ -54,6 +76,11 @@ export default function AdminCourses({ token, onLogTrigger, theme }) {
         domains: doms.length,
         tracks: tracks.length
       });
+
+      setDepartmentsList(deps);
+      setCategoriesList(cats);
+      setDomainsList(doms);
+      setTracksList(tracks);
 
       if (activeMetricView === 'departments') setTreeListData(deps);
       if (activeMetricView === 'categories') setTreeListData(cats);
@@ -122,39 +149,71 @@ export default function AdminCourses({ token, onLogTrigger, theme }) {
       {({
         courses, modules, subModules, videos, assignments,
         fetchCourses, fetchModules, fetchSubModules, fetchVideosAndAssignments,
-        createCourse, createModule, createSubModule, createVideo, createAssignment
+        createCourse, createModule, createSubModule, createVideo, createAssignment,
+        createDepartment, createCategory, createDomain, createTrack
       }) => {
 
         useEffect(() => {
-          fetchCourses("60d5ecb8b39d1c2d34a5e611"); 
+          fetchCourses(); 
         }, [fetchCourses]);
+
+        const handleDeptSelect = (id) => {
+          setSelectedDeptId(id);
+          setSelectedCatId('');
+          setSelectedDomId('');
+          setSelectedCourseId('');
+          setSelectedModuleId('');
+          setSelectedTopicId('');
+          if (id) {
+            setActiveStep(2);
+          } else {
+            setActiveStep(1);
+          }
+        };
+
+        const handleCatSelect = (id) => {
+          setSelectedCatId(id);
+          setSelectedDomId('');
+          setSelectedCourseId('');
+          setSelectedModuleId('');
+          setSelectedTopicId('');
+          if (id) {
+            setActiveStep(3);
+          } else {
+            setActiveStep(2);
+          }
+        };
+
+        const handleDomSelect = (id) => {
+          setSelectedDomId(id);
+          setSelectedCourseId('');
+          setSelectedModuleId('');
+          setSelectedTopicId('');
+          if (id) {
+            setActiveStep(4);
+          } else {
+            setActiveStep(3);
+          }
+        };
 
         const handleCourseSelect = (id) => {
           setSelectedCourseId(id);
           setSelectedModuleId('');
-          setSelectedCategory('');
           setSelectedTopicId('');
-          if (id) fetchModules(id); 
+          if (id) {
+            fetchModules(id);
+            setActiveStep(5);
+          } else {
+            setActiveStep(4);
+          }
         };
 
         const handleModuleSelect = (id) => {
           setSelectedModuleId(id);
-          setSelectedCategory('');
           setSelectedTopicId('');
-          if (id) fetchSubModules(id); 
-        };
-
-        const categoriesList = Array.isArray(subModules)
-          ? [...new Set(subModules.map(sm => sm.name?.split(':')[0]?.trim()).filter(Boolean))]
-          : [];
-
-        const filteredTopics = Array.isArray(subModules)
-          ? subModules.filter(sm => sm.name?.startsWith(`${selectedCategory}:`) && !sm.name.endsWith(':root'))
-          : [];
-
-        const handleCategorySelect = (cat) => {
-          setSelectedCategory(cat);
-          setSelectedTopicId('');
+          if (id) {
+            fetchSubModules(id);
+          }
         };
 
         const handleTopicSelect = (id) => {
@@ -163,6 +222,274 @@ export default function AdminCourses({ token, onLogTrigger, theme }) {
             fetchVideosAndAssignments(id, selectedModuleId); 
           }
         };
+
+        const steps = [
+          { number: 1, label: 'Department', isCompleted: !!selectedDeptId, isUnlocked: true },
+          { number: 2, label: 'Category', isCompleted: !!selectedCatId, isUnlocked: !!selectedDeptId },
+          { number: 3, label: 'Domain', isCompleted: !!selectedDomId, isUnlocked: !!selectedCatId },
+          { number: 4, label: 'Tasks', isCompleted: !!selectedCourseId, isUnlocked: !!selectedDomId },
+          { number: 5, label: 'Modules', isCompleted: !!selectedModuleId, isUnlocked: !!selectedCourseId }
+        ];
+
+        let progressPercent = 0;
+        if (selectedModuleId) {
+          progressPercent = 100;
+        } else if (selectedCourseId) {
+          progressPercent = 75;
+        } else if (selectedDomId) {
+          progressPercent = 50;
+        } else if (selectedCatId) {
+          progressPercent = 25;
+        }
+
+        const handleStepClick = (stepNum) => {
+          if (steps[stepNum - 1].isUnlocked) {
+            setActiveStep(stepNum);
+          } else {
+            alert('Please complete the previous selection steps first!');
+          }
+        };
+
+        const handleAIGeneration = async (promptText) => {
+          if (!selectedCourseId) return alert("Please select a Course Task first!");
+          if (!useBackendProxy && !geminiKey) {
+            alert("Please set your Gemini API Key in the settings panel first!");
+            setIsConfigOpen(true);
+            return;
+          }
+          
+          const topic = promptText || "Web Development";
+          setAiLoading(true);
+          setGenerationLogs([]);
+          const addLog = (msg) => {
+            setGenerationLogs(prev => [...prev, msg]);
+            if (onLogTrigger) onLogTrigger(msg);
+          };
+
+          const sourceInfo = useBackendProxy 
+            ? `secure backend server at "${proxyUrl}"` 
+            : `direct browser API client (using ${selectedModel})`;
+          addLog(`🤖 AI Engine: Requesting curriculum generation for topic "${topic}" via ${sourceInfo}...`);
+
+          try {
+            let generatedData;
+
+            if (useBackendProxy) {
+              const resProxy = await fetch(`${proxyUrl}/api/generate`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  topic,
+                  numModules: numModulesToGenerate,
+                  model: selectedModel
+                })
+              });
+
+              if (!resProxy.ok) {
+                const errData = await resProxy.json().catch(() => ({}));
+                throw new Error(errData.error || `Proxy backend returned status ${resProxy.status}. Ensure the backend server is running.`);
+              }
+
+              generatedData = await resProxy.json();
+            } else {
+              const prompt = `You are an expert curriculum designer and educator.
+Generate a structured learning curriculum for the topic: "${topic}".
+Generate exactly ${numModulesToGenerate} modules.
+For each module:
+1. Provide a clear "name" for the module.
+2. Provide exactly 2 "topics" (sub-modules) under the module. Each topic must have a "name" and a simulated "video" resource.
+3. For the simulated "video" resource, provide a "title" and a valid educational video link. You can suggest a general Youtube embed link or standard watch link (e.g., "https://www.youtube.com/watch?v=dQw4w9WgXcQ" or a video ID you know matches learning content, otherwise use "https://www.youtube.com/watch?v=dQw4w9WgXcQ" as a fallback).
+4. Provide a practice "assignment". It should have a "title", a clear "description" outlining a coding project or assignment task, and "maxMarks" (set to 100).
+5. Provide a "quiz" as a separate assessment. To ensure it is recognized as a quiz, the "title" MUST contain the word "Quiz" (e.g. "Module 1 Assessment Quiz"). The "description" should be a detailed multiple-choice test (e.g., 3-5 questions with options A, B, C, D and explanations), and "maxMarks" (set to 100).
+
+Your response must be a single, valid JSON object containing a "modules" array. Do not include markdown code block formatting (like \`\`\`json ... \`\`\`) in your response, just the raw JSON.
+
+JSON Schema format:
+{
+  "modules": [
+    {
+      "name": "string",
+      "topics": [
+        {
+          "name": "string",
+          "video": {
+            "title": "string",
+            "url": "string"
+          }
+        }
+      ],
+      "assignment": {
+        "title": "string",
+        "description": "string",
+        "maxMarks": number
+      },
+      "quiz": {
+        "title": "string",
+        "description": "string",
+        "maxMarks": number
+      }
+    }
+  ]
+}`;
+
+              const resGemini = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${geminiKey}`, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                  contents: [{
+                    parts: [{ text: prompt }]
+                }],
+                generationConfig: {
+                  responseMimeType: "application/json"
+                }
+              })
+            });
+
+            if (!resGemini.ok) {
+              const errData = await resGemini.json().catch(() => ({}));
+              throw new Error(errData.error?.message || `Gemini API returned status ${resGemini.status}`);
+            }
+
+            const dataGemini = await resGemini.json();
+            const textResponse = dataGemini.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!textResponse) {
+              throw new Error("No response text returned from Gemini API");
+            }
+
+            try {
+              generatedData = JSON.parse(textResponse);
+            } catch (parseErr) {
+              console.error("Failed to parse Gemini JSON output:", textResponse);
+              throw new Error("Gemini response was not valid JSON. Please try again.");
+            }
+          }
+
+          const generatedModules = generatedData.modules;
+          if (!Array.isArray(generatedModules) || generatedModules.length === 0) {
+            throw new Error("Generated data does not contain a 'modules' array or it is empty.");
+          }
+
+          addLog(`✓ Received syllabus curriculum with ${generatedModules.length} modules! Beginning database import...`);
+
+          for (let i = 0; i < generatedModules.length; i++) {
+            const m = generatedModules[i];
+            addLog(`⏳ Creating Module ${i + 1}/${generatedModules.length}: "${m.name}"...`);
+            
+            const modulePayload = {
+              courseId: selectedCourseId,
+              name: m.name,
+              order: modules.length + i + 1
+            };
+            
+            const moduleRes = await fetch(`https://brillon-tasks-1.onrender.com/api/v1/content/modules`, { 
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+              }, 
+              body: JSON.stringify(modulePayload)
+            });
+            const moduleData = await moduleRes.json();
+            if (!moduleRes.ok) throw new Error(moduleData.error || `Failed to create module "${m.name}"`);
+
+            const moduleId = moduleData.data?._id || moduleData._id || moduleData.id;
+
+            // Insert Topics (Sub-modules)
+            if (Array.isArray(m.topics)) {
+              for (let j = 0; j < m.topics.length; j++) {
+                const t = m.topics[j];
+                addLog(`  └─ Topic ${j + 1}/${m.topics.length}: "${t.name}"...`);
+                
+                const submodulePayload = {
+                  moduleId,
+                  name: t.name,
+                  order: j + 1
+                };
+                const submoduleRes = await fetch(`https://brillon-tasks-1.onrender.com/api/v1/content/sub-modules`, {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                  }, 
+                  body: JSON.stringify(submodulePayload)
+                });
+                const submoduleData = await submoduleRes.json();
+                const subModuleId = submoduleData.data?._id || submoduleData._id || submoduleData.id;
+
+                if (subModuleId && t.video) {
+                  addLog(`    └─ Attaching Video: "${t.video.title}"...`);
+                  await fetch(`https://brillon-tasks-1.onrender.com/api/v1/content/videos`, {
+                    method: 'POST',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      'Authorization': `Bearer ${token}`
+                    }, 
+                    body: JSON.stringify({
+                      subModuleId,
+                      title: t.video.title,
+                      videoUrl: t.video.url || "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+                    })
+                  });
+                }
+              }
+            }
+
+            // Insert Assignment
+            if (m.assignment) {
+              addLog(`  └─ Posting Practice Assignment: "${m.assignment.title}"...`);
+              await fetch(`https://brillon-tasks-1.onrender.com/api/v1/content/assignments`, { 
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${token}`
+                }, 
+                body: JSON.stringify({
+                  moduleId,
+                  title: m.assignment.title,
+                  description: m.assignment.description,
+                  maxMarks: m.assignment.maxMarks || 100
+                })
+              });
+            }
+
+            // Insert Quiz (as another Assignment record with 'Quiz' in the title)
+            if (m.quiz) {
+              let quizTitle = m.quiz.title;
+              if (!quizTitle.toLowerCase().includes('quiz')) {
+                quizTitle = `${quizTitle} Quiz`;
+              }
+              addLog(`  └─ Posting Module Quiz: "${quizTitle}"...`);
+              await fetch(`https://brillon-tasks-1.onrender.com/api/v1/content/assignments`, { 
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${token}`
+                }, 
+                body: JSON.stringify({
+                  moduleId,
+                  title: quizTitle,
+                  description: m.quiz.description,
+                  maxMarks: m.quiz.maxMarks || 100
+                })
+              });
+            }
+          }
+
+          addLog(`🎉 AI Engine: Successfully generated and loaded course content for "${topic}"!`);
+          alert("🤖 LLM Content Generator has populated the course syllabus, videos, and assignments successfully!");
+          fetchModules(selectedCourseId);
+        } catch (err) {
+          console.error(err);
+          addLog(`❌ AI Engine Failure: ${err.message}`);
+          alert(`AI generation encountered an error: ${err.message}`);
+        } finally {
+          setAiLoading(false);
+        }
+      };
 
         return (
           <div className={`${styles.workspaceWrapper} ${themeClass}`}>
@@ -278,99 +605,436 @@ export default function AdminCourses({ token, onLogTrigger, theme }) {
 
             <div className={styles.courseCard}>
               <h3 className={styles.courseTitle}>⚙️ Course Content Hierarchy Manager</h3>
-              <div className={styles.selectorGrid}>
-                <div className={styles.courseFormGroup}>
-                  <label className={styles.courseLabel}>Select Course</label>
-                  <select className={styles.courseInput} value={selectedCourseId} onChange={(e) => handleCourseSelect(e.target.value)}>
-                    <option value="">-- Choose Course --</option>
-                    {Array.isArray(courses) && courses.map(c => (
-                      <option key={c._id || c.id} value={c._id || c.id}>{c.name}</option>
-                    ))}
-                  </select>
-                </div>
+              
+              {/* Stepper Progress Bar */}
+              <div className={styles.stepperContainer}>
+                <div className={styles.stepperProgressLine} />
+                <div 
+                  className={styles.stepperProgressLineActive} 
+                  style={{ width: `${progressPercent === 100 ? 'calc(100% - 6rem)' : progressPercent === 75 ? 'calc(75% - 4.5rem)' : progressPercent === 50 ? 'calc(50% - 3rem)' : progressPercent === 25 ? 'calc(25% - 1.5rem)' : '0px'}` }}
+                />
+                {steps.map((step) => {
+                  let dotClass = styles.stepDot;
+                  let labelClass = styles.stepLabel;
+                  
+                  if (activeStep === step.number) {
+                    dotClass += ` ${styles.stepDotActive}`;
+                    labelClass += ` ${styles.stepLabelActive}`;
+                  } else if (step.isCompleted) {
+                    dotClass += ` ${styles.stepDotCompleted}`;
+                    labelClass += ` ${styles.stepLabelCompleted}`;
+                  } else if (!step.isUnlocked) {
+                    dotClass += ` ${styles.stepDotDisabled}`;
+                  }
+                  
+                  return (
+                    <div 
+                      key={step.number} 
+                      className={styles.stepItem}
+                      onClick={() => handleStepClick(step.number)}
+                    >
+                      <div className={dotClass}>
+                        {step.isCompleted ? '✓' : step.number}
+                      </div>
+                      <div className={labelClass}>
+                        {step.label}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
 
-                <div className={styles.courseFormGroup}>
-                  <label className={styles.courseLabel}>Select Module</label>
-                  <select className={styles.courseInput} value={selectedModuleId} disabled={!selectedCourseId} onChange={(e) => handleModuleSelect(e.target.value)}>
-                    <option value="">-- Choose Module --</option>
-                    {Array.isArray(modules) && modules.map(m => (
-                      <option key={m._id || m.id} value={m._id || m.id}>{m.name}</option>
-                    ))}
-                  </select>
-                </div>
+              {/* Wizard Content Area */}
+              <div className={styles.wizardContainer}>
+                {activeStep === 1 && (
+                  <div className={styles.wizardStepContent}>
+                    <h4 className={styles.wizardStepTitle}>Step 1: Department Selection</h4>
+                    <div className={styles.courseFormGroup}>
+                      <label className={styles.courseLabel}>Select Department</label>
+                      <select className={styles.courseInput} value={selectedDeptId} onChange={(e) => handleDeptSelect(e.target.value)}>
+                        <option value="">-- Choose Department --</option>
+                        {departmentsList.map(d => (
+                          <option key={d._id || d.id} value={d._id || d.id}>{d.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    
+                    <div className={styles.wizardDivider}>Or Create New Department</div>
+                    
+                    <div className={styles.wizardFormContainer}>
+                      <form onSubmit={async (e) => {
+                        e.preventDefault();
+                        const name = e.target.deptName.value;
+                        const desc = e.target.deptDesc.value || "LMS Department";
+                        const res = await createDepartment({ name, description: desc });
+                        if (res) {
+                          e.target.reset();
+                          await fetchDashboardMetricsAndTree();
+                          const createdId = res.data?._id || res._id || res.id;
+                          if (createdId) handleDeptSelect(createdId);
+                          if (onLogTrigger) onLogTrigger(`✓ Successfully created Department: ${name}`);
+                        }
+                      }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                          <input type="text" name="deptName" placeholder="New Department Title" className={styles.courseInput} required />
+                          <textarea name="deptDesc" placeholder="Description (Optional)" className={styles.courseInput} style={{ minHeight: '60px', fontFamily: 'inherit' }} />
+                        </div>
+                        <button type="submit" className={styles.courseButton}>Add Department</button>
+                      </form>
+                    </div>
+                  </div>
+                )}
 
-                <div className={styles.courseFormGroup}>
-                  <label className={styles.courseLabel}>Select Category</label>
-                  <select className={styles.courseInput} value={selectedCategory} disabled={!selectedModuleId} onChange={(e) => handleCategorySelect(e.target.value)}>
-                    <option value="">-- Choose Category --</option>
-                    {categoriesList.map((cat, idx) => (
-                      <option key={idx} value={cat}>{cat.toUpperCase()}</option>
-                    ))}
-                  </select>
-                </div>
+                {activeStep === 2 && (
+                  <div className={styles.wizardStepContent}>
+                    <h4 className={styles.wizardStepTitle}>Step 2: Category Selection</h4>
+                    <div className={styles.courseFormGroup}>
+                      <label className={styles.courseLabel}>Select Category</label>
+                      <select className={styles.courseInput} value={selectedCatId} disabled={!selectedDeptId} onChange={(e) => handleCatSelect(e.target.value)}>
+                        <option value="">-- Choose Category --</option>
+                        {categoriesList.filter(c => c.departmentId === selectedDeptId).map(c => (
+                          <option key={c._id || c.id} value={c._id || c.id}>{c.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    
+                    <div className={styles.wizardDivider}>Or Add Category to Department</div>
+                    
+                    <div className={styles.wizardFormContainer}>
+                      <form onSubmit={async (e) => {
+                        e.preventDefault();
+                        const name = e.target.catName.value;
+                        const desc = e.target.catDesc.value || "LMS Category";
+                        const res = await createCategory({ name, description: desc, departmentId: selectedDeptId });
+                        if (res) {
+                          e.target.reset();
+                          await fetchDashboardMetricsAndTree();
+                          const createdId = res.data?._id || res._id || res.id;
+                          if (createdId) handleCatSelect(createdId);
+                          if (onLogTrigger) onLogTrigger(`✓ Successfully created Category: ${name}`);
+                        }
+                      }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                          <input type="text" name="catName" placeholder="New Category Title" className={styles.courseInput} required disabled={!selectedDeptId} />
+                          <textarea name="catDesc" placeholder="Description (Optional)" className={styles.courseInput} style={{ minHeight: '60px', fontFamily: 'inherit' }} disabled={!selectedDeptId} />
+                        </div>
+                        <button type="submit" className={styles.courseButton} disabled={!selectedDeptId}>Add Category</button>
+                      </form>
+                    </div>
+                  </div>
+                )}
 
-                <div className={styles.courseFormGroup}>
-                  <label className={styles.courseLabel}>Select Sub-SubModule</label>
-                  <select className={styles.courseInput} value={selectedTopicId} disabled={!selectedCategory} onChange={(e) => handleTopicSelect(e.target.value)}>
-                    <option value="">-- Choose Topic --</option>
-                    {filteredTopics.map(sm => {
-                      const displayTitle = sm.name?.split(':')[1]?.trim() || sm.name;
-                      return <option key={sm._id || sm.id} value={sm._id || sm.id}>{displayTitle}</option>;
-                    })}
-                  </select>
-                </div>
+                {activeStep === 3 && (
+                  <div className={styles.wizardStepContent}>
+                    <h4 className={styles.wizardStepTitle}>Step 3: Domain Selection</h4>
+                    <div className={styles.courseFormGroup}>
+                      <label className={styles.courseLabel}>Select Domain</label>
+                      <select className={styles.courseInput} value={selectedDomId} disabled={!selectedCatId} onChange={(e) => handleDomSelect(e.target.value)}>
+                        <option value="">-- Choose Domain --</option>
+                        {domainsList.filter(d => d.categoryId === selectedCatId).map(d => (
+                          <option key={d._id || d.id} value={d._id || d.id}>{d.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    
+                    <div className={styles.wizardDivider}>Or Add Domain to Category</div>
+                    
+                    <div className={styles.wizardFormContainer}>
+                      <form onSubmit={async (e) => {
+                        e.preventDefault();
+                        const name = e.target.domName.value;
+                        const desc = e.target.domDesc.value || "LMS Domain";
+                        const res = await createDomain({ name, description: desc, categoryId: selectedCatId });
+                        if (res) {
+                          e.target.reset();
+                          await fetchDashboardMetricsAndTree();
+                          const createdId = res.data?._id || res._id || res.id;
+                          if (createdId) handleDomSelect(createdId);
+                          if (onLogTrigger) onLogTrigger(`✓ Successfully created Domain: ${name}`);
+                        }
+                      }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                          <input type="text" name="domName" placeholder="New Domain Title" className={styles.courseInput} required disabled={!selectedCatId} />
+                          <textarea name="domDesc" placeholder="Description (Optional)" className={styles.courseInput} style={{ minHeight: '60px', fontFamily: 'inherit' }} disabled={!selectedCatId} />
+                        </div>
+                        <button type="submit" className={styles.courseButton} disabled={!selectedCatId}>Add Domain</button>
+                      </form>
+                    </div>
+                  </div>
+                )}
+
+                {activeStep === 4 && (
+                  <div className={styles.wizardStepContent}>
+                    <h4 className={styles.wizardStepTitle}>Step 4: Tasks Selection (Course)</h4>
+                    <div className={styles.courseFormGroup}>
+                      <label className={styles.courseLabel}>Select Task/Course</label>
+                      <select className={styles.courseInput} value={selectedCourseId} disabled={!selectedDomId} onChange={(e) => handleCourseSelect(e.target.value)}>
+                        <option value="">-- Choose Course Task --</option>
+                        {courses.filter(c => c.domainId === selectedDomId).map(c => (
+                          <option key={c._id || c.id} value={c._id || c.id}>{c.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    
+                    <div className={styles.wizardDivider}>Or Create New Course Task</div>
+                    
+                    <div className={styles.wizardFormContainer}>
+                      <CourseForm 
+                        createCourse={async (courseName) => {
+                          if (!selectedDomId) return alert("Please select a Domain first!");
+                          
+                          let trackId = "";
+                          const existingTrack = tracksList.find(t => t.domainId === selectedDomId);
+                          if (existingTrack) {
+                            trackId = existingTrack._id || existingTrack.id;
+                          } else {
+                            const selectedDomObj = domainsList.find(d => d._id === selectedDomId || d.id === selectedDomId) || {};
+                            const domName = selectedDomObj.name || "Domain";
+                            if (onLogTrigger) onLogTrigger(`⚙️ Creating implicit Track parent for Domain "${domName}"...`);
+                            const newTrack = await createTrack({
+                              name: `${domName} Track`,
+                              description: `Auto-generated track parent for ${domName}`,
+                              domainId: selectedDomId
+                            });
+                            if (newTrack) {
+                              trackId = newTrack.data?._id || newTrack._id || newTrack.id;
+                              await fetchDashboardMetricsAndTree();
+                            } else {
+                              alert("Failed to auto-generate track parent.");
+                              return false;
+                            }
+                          }
+
+                          if (!trackId) return false;
+
+                          const success = await createCourse({
+                            trackId,
+                            domainId: selectedDomId,
+                            name: courseName,
+                            description: `Administrative training modules for ${courseName}.`,
+                            duration: "6 Weeks",
+                            instructor: "LMS Instructors Staff",
+                            status: "published"
+                          });
+
+                          if (success) {
+                            if (onLogTrigger) onLogTrigger(`✓ Successfully created Course: ${courseName}`);
+                            await fetchCourses();
+                            return true;
+                          }
+                          return false;
+                        }} 
+                        theme={theme} 
+                        onLogTrigger={onLogTrigger} 
+                        noCardWrapper={true} 
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {activeStep === 5 && (
+                  <div className={styles.wizardStepContent}>
+                    <h4 className={styles.wizardStepTitle}>Step 5: Modules Selection</h4>
+                    <div className={styles.courseFormGroup}>
+                      <label className={styles.courseLabel}>Select Module</label>
+                      <select className={styles.courseInput} value={selectedModuleId} disabled={!selectedCourseId} onChange={(e) => handleModuleSelect(e.target.value)}>
+                        <option value="">-- Choose Module --</option>
+                        {Array.isArray(modules) && modules.map(m => (
+                          <option key={m._id || m.id} value={m._id || m.id}>{m.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    
+                    <div className={styles.wizardDivider}>Or Add Module to Course Task</div>
+                    
+                    <div className={styles.wizardFormContainer}>
+                      <ModuleForm 
+                        selectedCourseId={selectedCourseId} 
+                        modulesCount={modules.length} 
+                        createModule={createModule} 
+                        hideDeeperForms={hideDeeperForms}
+                        onToggleDeeper={() => setHideDeeperForms(!hideDeeperForms)}
+                        theme={theme}
+                        onLogTrigger={onLogTrigger}
+                        noCardWrapper={true}
+                      />
+                    </div>
+
+                    <div className={styles.wizardDivider} style={{ color: '#8b5cf6', borderColor: '#c084fc' }}>🤖 AI Smart Generator Options</div>
+                    
+                    <div className={styles.wizardFormContainer} style={{ background: 'rgba(139, 92, 246, 0.05)', border: '1px dashed #a78bfa', padding: '1rem', borderRadius: '8px', position: 'relative' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+                        <span style={{ fontSize: '0.85rem', fontWeight: '700', color: '#7c3aed' }}>Gemini AI Configuration</span>
+                        <button 
+                          type="button" 
+                          onClick={() => setIsConfigOpen(!isConfigOpen)} 
+                          style={{ background: 'none', border: 'none', color: '#6d28d9', cursor: 'pointer', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.25rem', textDecoration: 'underline' }}
+                        >
+                          ⚙️ {isConfigOpen ? 'Hide Settings' : 'Configure Connection'}
+                        </button>
+                      </div>
+
+                      {isConfigOpen && (
+                        <div style={{ background: theme === 'dark' ? '#1e293b' : '#ffffff', border: '1px solid #cbd5e1', padding: '0.75rem', borderRadius: '6px', marginBottom: '0.75rem' }}>
+                          
+                          <div className={styles.courseFormGroup} style={{ marginBottom: '0.75rem' }}>
+                            <label className={styles.courseLabel} style={{ fontSize: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}>
+                              <input 
+                                type="checkbox" 
+                                checked={useBackendProxy} 
+                                onChange={(e) => {
+                                  setUseBackendProxy(e.target.checked);
+                                  localStorage.setItem('brillon_use_backend_proxy', e.target.checked ? 'true' : 'false');
+                                }} 
+                              />
+                              Use Secure Backend Proxy Server (Hides API Key)
+                            </label>
+                          </div>
+
+                          {useBackendProxy ? (
+                            <div className={styles.courseFormGroup} style={{ marginBottom: '0.5rem' }}>
+                              <label className={styles.courseLabel} style={{ fontSize: '0.75rem' }}>Backend Proxy URL</label>
+                              <input 
+                                type="text" 
+                                value={proxyUrl} 
+                                placeholder="e.g. http://localhost:5000" 
+                                className={styles.courseInput}
+                                onChange={(e) => {
+                                  setProxyUrl(e.target.value);
+                                  localStorage.setItem('brillon_backend_proxy_url', e.target.value);
+                                }} 
+                              />
+                              <small style={{ fontSize: '0.7rem', color: '#64748b' }}>
+                                Runs on port 5000 by default. Set up in the <code>ai-backend</code> directory.
+                              </small>
+                            </div>
+                          ) : (
+                            <div className={styles.courseFormGroup} style={{ marginBottom: '0.5rem' }}>
+                              <label className={styles.courseLabel} style={{ fontSize: '0.75rem' }}>Gemini API Key</label>
+                              <input 
+                                type="password" 
+                                value={geminiKey} 
+                                placeholder="Enter API Key from Google AI Studio" 
+                                className={styles.courseInput}
+                                onChange={(e) => {
+                                  setGeminiKey(e.target.value);
+                                  localStorage.setItem('brillon_gemini_api_key', e.target.value);
+                                }} 
+                              />
+                              <small style={{ fontSize: '0.7rem', color: '#64748b' }}>
+                                Get a free API Key from <a href="https://aistudio.google.com/" target="_blank" rel="noreferrer" style={{ color: '#3b82f6', textDecoration: 'underline' }}>Google AI Studio</a>.
+                              </small>
+                            </div>
+                          )}
+                          
+                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                            <div className={styles.courseFormGroup}>
+                              <label className={styles.courseLabel} style={{ fontSize: '0.75rem' }}>Model</label>
+                              <select className={styles.courseInput} value={selectedModel} onChange={(e) => setSelectedModel(e.target.value)} style={{ padding: '0.4rem 0.5rem', fontSize: '0.8rem' }}>
+                                <option value="gemini-2.5-flash">Gemini 2.5 Flash (Recommended)</option>
+                                <option value="gemini-1.5-flash">Gemini 1.5 Flash</option>
+                              </select>
+                            </div>
+                            <div className={styles.courseFormGroup}>
+                              <label className={styles.courseLabel} style={{ fontSize: '0.75rem' }}>Modules Count</label>
+                              <input 
+                                type="number" 
+                                min="1" 
+                                max="5" 
+                                value={numModulesToGenerate} 
+                                onChange={(e) => setNumModulesToGenerate(parseInt(e.target.value) || 2)} 
+                                className={styles.courseInput} 
+                                style={{ padding: '0.4rem 0.5rem', fontSize: '0.8rem' }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      <p style={{ margin: '0 0 0.75rem 0', fontSize: '0.85rem', color: '#6d28d9', lineHeight: '1.4' }}>
+                        Input a learning topic keyword prompt. The LLM AI Engine will automatically generate {numModulesToGenerate} complete modules, with multiple lectures, video links, quizzes, and practice assignments loaded in the backend database.
+                      </p>
+                      
+                      <form onSubmit={async (e) => {
+                        e.preventDefault();
+                        const prompt = e.target.aiPrompt.value;
+                        if (!prompt) return;
+                        e.target.aiPrompt.value = "";
+                        await handleAIGeneration(prompt);
+                      }}>
+                        <div style={{ display: 'flex', gap: '0.5rem' }}>
+                          <input 
+                            type="text" 
+                            name="aiPrompt" 
+                            placeholder="e.g. React Router V6, Docker Containers..." 
+                            className={styles.courseInput} 
+                            required 
+                            disabled={!selectedCourseId || aiLoading} 
+                          />
+                          <button 
+                            type="submit" 
+                            className={styles.courseButton} 
+                            style={{ background: '#7c3aed', color: '#fff', border: 'none', minWidth: '130px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} 
+                            disabled={!selectedCourseId || aiLoading}
+                          >
+                            {aiLoading ? 'Generating...' : 'Generate Syllabus'}
+                          </button>
+                        </div>
+                      </form>
+
+                      {generationLogs.length > 0 && (
+                        <div style={{ marginTop: '0.75rem', background: '#0f172a', border: '1px solid #334155', padding: '0.75rem', borderRadius: '6px', maxHeight: '180px', overflowY: 'auto', fontFamily: 'monospace', fontSize: '0.75rem', color: '#38bdf8' }}>
+                          <div style={{ fontWeight: 'bold', borderBottom: '1px solid #334155', paddingBottom: '0.25rem', marginBottom: '0.25rem', color: '#a78bfa' }}>
+                            AI Generation Live Console:
+                          </div>
+                          {generationLogs.map((log, index) => (
+                            <div key={index} style={{ marginBottom: '0.15rem', whiteSpace: 'pre-wrap' }}>{log}</div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
-            <div className={styles.formsGrid}>
-              <CourseForm createCourse={createCourse} theme={theme} onLogTrigger={onLogTrigger} />
-              
-              {selectedCourseId && (
-                <ModuleForm 
-                  selectedCourseId={selectedCourseId} 
-                  modulesCount={modules.length} 
-                  createModule={createModule} 
-                  hideDeeperForms={hideDeeperForms}
-                  onToggleDeeper={() => setHideDeeperForms(!hideDeeperForms)}
-                  theme={theme}
-                  onLogTrigger={onLogTrigger}
-                />
-              )}
+            {selectedModuleId && (
+              <div className={`${styles.courseCard}`} style={{ marginTop: '1.5rem' }}>
+                <h3 className={styles.courseTitle}>📚 Manage Module Topics & Lectures</h3>
+                
+                <div className={styles.courseFormGroup}>
+                  <label className={styles.courseLabel}>Select Topic (Sub-Module)</label>
+                  <select className={styles.courseInput} value={selectedTopicId} onChange={(e) => handleTopicSelect(e.target.value)}>
+                    <option value="">-- Choose Topic --</option>
+                    {Array.isArray(subModules) && subModules.map(sm => (
+                      <option key={sm._id || sm.id} value={sm._id || sm.id}>{sm.name}</option>
+                    ))}
+                  </select>
+                </div>
 
-              {!hideDeeperForms && (
-                <>
-                  {selectedModuleId && (
-                    <SubModuleForm 
-                      selectedModuleId={selectedModuleId} 
-                      subModulesCount={subModules.length} 
-                      createSubModule={createSubModule} 
-                      theme={theme}
-                      onLogTrigger={onLogTrigger}
-                    />
-                  )}
+                <div className={styles.wizardDivider}>Or Add New Topic to Module</div>
+                
+                <div className={styles.wizardFormContainer}>
+                  <SubModuleForm 
+                    selectedModuleId={selectedModuleId} 
+                    subModulesCount={subModules.length} 
+                    createSubModule={createSubModule} 
+                    theme={theme}
+                    onLogTrigger={onLogTrigger}
+                    noCardWrapper={true}
+                  />
+                </div>
+              </div>
+            )}
 
-                  {selectedModuleId && selectedCategory && (
-                    <SubSubModuleForm 
-                      selectedModuleId={selectedModuleId}
-                      selectedCategory={selectedCategory}
-                      subModulesCount={subModules.length}
-                      createSubModule={createSubModule}
-                      theme={theme}
-                      onLogTrigger={onLogTrigger}
-                    />
-                  )}
+            {selectedModuleId && selectedTopicId && (
+              <div className={styles.formsGrid}>
+                <VideoForm selectedSubModuleId={selectedTopicId} selectedModuleId={selectedModuleId} createVideo={createVideo} fetchVideosAndAssignments={fetchVideosAndAssignments} theme={theme} onLogTrigger={onLogTrigger} />
+                <AssignmentForm selectedModuleId={selectedModuleId} selectedSubModuleId={selectedTopicId} createAssignment={createAssignment} fetchVideosAndAssignments={fetchVideosAndAssignments} theme={theme} onLogTrigger={onLogTrigger} />
+              </div>
+            )}
 
-                  {selectedTopicId && (
-                    <>
-                      <VideoForm selectedSubModuleId={selectedTopicId} selectedModuleId={selectedModuleId} createVideo={createVideo} fetchVideosAndAssignments={fetchVideosAndAssignments} theme={theme} onLogTrigger={onLogTrigger} />
-                      <AssignmentForm selectedModuleId={selectedModuleId} selectedSubModuleId={selectedTopicId} createAssignment={createAssignment} fetchVideosAndAssignments={fetchVideosAndAssignments} theme={theme} onLogTrigger={onLogTrigger} />
-                    </>
-                  )}
-                </>
-              )}
-            </div>
-
-            {!hideDeeperForms && selectedTopicId && (
+            {selectedModuleId && selectedTopicId && !hideDeeperForms && (
               <div className={`${styles.courseCard} ${styles.assetsBorder}`}>
                 <h3 className={styles.courseTitle}>🎬 Active Content Units for Topic Node</h3>
                 <div className={styles.assetsFlex}>

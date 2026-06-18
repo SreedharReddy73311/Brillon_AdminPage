@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import styles from '../Adminmodulescss/AdminCourses.module.css';
 
-export default function SubModuleForm({ selectedModuleId, subModulesCount, createSubModule, onLogTrigger, theme }) {
+export default function SubModuleForm({ selectedModuleId, subModulesCount, createSubModule, onLogTrigger, theme, noCardWrapper }) {
   const [categoryName, setCategoryName] = useState('');
   const themeClass = theme === 'dark' ? styles.darkTheme : styles.lightTheme;
 
@@ -21,26 +21,34 @@ export default function SubModuleForm({ selectedModuleId, subModulesCount, creat
     }
   };
 
+  const formContent = (
+    <form onSubmit={handleSubmit}>
+      <div className={styles.courseFormGroup}>
+        <label className={styles.courseLabel}>Category Layer</label>
+        <input 
+          type="text" 
+          className={styles.courseInput} 
+          placeholder="e.g. frontend, backend, devops..." 
+          value={categoryName} 
+          onChange={e => setCategoryName(e.target.value)} 
+          disabled={!selectedModuleId} 
+          required 
+        />
+      </div>
+      <button type="submit" className={styles.courseButton} disabled={!selectedModuleId}>
+        Add Category
+      </button>
+    </form>
+  );
+
+  if (noCardWrapper) {
+    return formContent;
+  }
+
   return (
     <div className={`${styles.courseCard} ${themeClass}`}>
       <h4 className={styles.formTitle}>+ Add Sub-Module Category</h4>
-      <form onSubmit={handleSubmit}>
-        <div className={styles.courseFormGroup}>
-          <label className={styles.courseLabel}>Category Layer</label>
-          <input 
-            type="text" 
-            className={styles.courseInput} 
-            placeholder="e.g. frontend, backend, devops..." 
-            value={categoryName} 
-            onChange={e => setCategoryName(e.target.value)} 
-            disabled={!selectedModuleId} 
-            required 
-          />
-        </div>
-        <button type="submit" className={styles.courseButton} disabled={!selectedModuleId}>
-          Add Category
-        </button>
-      </form>
+      {formContent}
     </div>
   );
 }

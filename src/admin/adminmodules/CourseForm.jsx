@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import styles from '../Adminmodulescss/AdminCourses.module.css';
 
-export default function CourseForm({ createCourse, onLogTrigger, theme }) {
+export default function CourseForm({ createCourse, onLogTrigger, theme, noCardWrapper }) {
   const [newCourseName, setNewCourseName] = useState('');
   const themeClass = theme === 'dark' ? styles.darkTheme : styles.lightTheme;
 
@@ -23,22 +23,30 @@ export default function CourseForm({ createCourse, onLogTrigger, theme }) {
     }
   };
 
+  const formContent = (
+    <form onSubmit={handleSubmit}>
+      <div className={styles.courseFormGroup}>
+        <input 
+          type="text" 
+          className={styles.courseInput} 
+          placeholder="Course Title Name" 
+          value={newCourseName} 
+          onChange={e => setNewCourseName(e.target.value)}
+          required 
+        />
+      </div>
+      <button type="submit" className={styles.courseButton}>Create Course</button>
+    </form>
+  );
+
+  if (noCardWrapper) {
+    return formContent;
+  }
+
   return (
     <div className={`${styles.courseCard} ${themeClass}`}>
       <h4 className={styles.formTitle}>+ Add New Course</h4>
-      <form onSubmit={handleSubmit}>
-        <div className={styles.courseFormGroup}>
-          <input 
-            type="text" 
-            className={styles.courseInput} 
-            placeholder="Course Title Name" 
-            value={newCourseName} 
-            onChange={e => setNewCourseName(e.target.value)}
-            required 
-          />
-        </div>
-        <button type="submit" className={styles.courseButton}>Create Course</button>
-      </form>
+      {formContent}
     </div>
   );
 }

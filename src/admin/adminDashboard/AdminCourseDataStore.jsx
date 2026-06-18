@@ -243,6 +243,62 @@ export default function AdminCourseDataStore({ token, children }) {
     } catch (e) { return false; }
   };
 
+  const createDepartment = async (payload) => {
+    try {
+      const res = await fetch(`${BASE_URL}/hierarchy/departments`, {
+        method: 'POST',
+        headers: getHeaders(token),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok) return data;
+      alert(`✕ Server Validation Error: ${data.error || 'Invalid department format.'}`);
+      return false;
+    } catch (e) { return false; }
+  };
+
+  const createCategory = async (payload) => {
+    try {
+      const res = await fetch(`${BASE_URL}/hierarchy/categories`, {
+        method: 'POST',
+        headers: getHeaders(token),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok) return data;
+      alert(`✕ Server Validation Error: ${data.error || 'Invalid category format.'}`);
+      return false;
+    } catch (e) { return false; }
+  };
+
+  const createDomain = async (payload) => {
+    try {
+      const res = await fetch(`${BASE_URL}/hierarchy/domains`, {
+        method: 'POST',
+        headers: getHeaders(token),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok) return data;
+      alert(`✕ Server Validation Error: ${data.error || 'Invalid domain format.'}`);
+      return false;
+    } catch (e) { return false; }
+  };
+
+  const createTrack = async (payload) => {
+    try {
+      const res = await fetch(`${BASE_URL}/hierarchy/tracks`, {
+        method: 'POST',
+        headers: getHeaders(token),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok) return data;
+      alert(`✕ Server Validation Error: ${data.error || 'Invalid track format.'}`);
+      return false;
+    } catch (e) { return false; }
+  };
+
   return children({
     courses,
     modules,
@@ -258,6 +314,10 @@ export default function AdminCourseDataStore({ token, children }) {
     createModule,
     createSubModule,
     createVideo,
-    createAssignment
+    createAssignment,
+    createDepartment,
+    createCategory,
+    createDomain,
+    createTrack
   });
 }
