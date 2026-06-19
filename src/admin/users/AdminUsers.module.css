@@ -1,0 +1,592 @@
+/* src/admin/users/AdminUsers.module.css */
+
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.metricsRowGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  width: 100%;
+}
+
+@media (max-width: 1024px) {
+  .metricsRowGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .metricsRowGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.summaryMetricCard {
+  padding: 1.25rem;
+  background: #ffffff;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+  text-align: center;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.summaryMetricCard:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+}
+
+.metricCardLabel {
+  font-size: 0.8rem;
+  font-weight: bold;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.metricCardValue {
+  font-size: 2rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0.25rem 0;
+}
+
+.metricCardHintText {
+  font-size: 0.725rem;
+  color: #64748b;
+}
+
+.greenStatusBorder { border-left: 4px solid #16803d; }
+.orangeStatusBorder { border-left: 4px solid #b45309; }
+.greenText { color: #16803d; }
+.orangeText { color: #b45309; }
+.greenSemiboldText { color: #16803d; font-weight: 600; }
+.orangeSemiboldText { color: #b45309; font-weight: 600; }
+
+.clickableCard {
+  cursor: pointer;
+  user-select: none;
+}
+
+.activeCardAll {
+  border: 2px solid #3b82f6 !important;
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.25) !important;
+}
+
+.activeCardVerified {
+  border: 2px solid #16803d !important;
+  box-shadow: 0 0 10px rgba(22, 128, 61, 0.25) !important;
+}
+
+.activeCardUnverified {
+  border: 2px solid #b45309 !important;
+  box-shadow: 0 0 10px rgba(180, 83, 9, 0.25) !important;
+}
+
+.actionBtnConsoleFlex {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  width: 100%;
+  align-items: center;
+}
+
+.inlineBlockWrap {
+  display: inline-block;
+}
+
+.card {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 1.5rem;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  box-sizing: border-box;
+}
+
+.cardPurgeLeftBorderLine {
+  border-left: 4px solid #ef4444;
+}
+
+.cardHeadingFlexSpace {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+.title {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+}
+
+.btnCloseFormTextLink {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.85rem;
+  transition: color 0.15s;
+}
+
+.btnCloseFormTextLink:hover {
+  color: #0f172a;
+}
+
+.inlineFormFlexWrap {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.inlineFormVerticalWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.flexOneMinWidth {
+  margin-bottom: 0 !important;
+  flex: 1;
+  min-width: 240px;
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.input {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  background: #ffffff;
+  color: #0f172a;
+  width: 100%;
+  box-sizing: border-box;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+}
+
+.button {
+  padding: 0.7rem 1.25rem;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  transition: opacity 0.15s, background-color 0.15s;
+}
+
+.button:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.btnOpenCreate { background: #047857; color: #ffffff; }
+.btnOpenPurge { background: #dc2626; color: #ffffff; }
+
+.btnSubmitFormExec {
+  background: #047857;
+  color: white;
+  height: 42px;
+}
+
+.btnSubmitFormExecDanger {
+  background: #dc2626;
+  color: white;
+  height: 42px;
+}
+
+.btnSyncRefreshList {
+  padding: 0.4rem 0.8rem;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  color: #475569;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background-color 0.15s;
+}
+
+.btnSyncRefreshList:hover {
+  background-color: #f8fafc;
+}
+
+.verificationSimWrapperCard {
+  margin-top: 1.25rem;
+  padding: 0.75rem;
+  background: #fffbeb;
+  border: 1px solid #fef3c7;
+  border-radius: 6px;
+}
+
+.btnSimulateVerifyExec {
+  background: #d97706;
+  color: white;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.status {
+  margin-top: 1.25rem;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+.success { background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7; }
+
+.emptyTableNoticeText {
+  color: #64748b;
+  font-size: 0.9rem;
+  text-align: center;
+  padding: 2.5rem 0;
+}
+
+.tableScrollerOverflowContainer {
+  overflow-x: auto;
+  width: 100%;
+}
+
+.directoryBaseTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.directoryBaseTable th {
+  padding: 0.85rem 1rem;
+  border-bottom: 2px solid #e2e8f0;
+  color: #64748b;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  background-color: #ffffff;
+}
+
+.directoryBaseTable td {
+  padding: 1rem;
+  vertical-align: middle;
+  background-color: #ffffff;
+}
+
+.directoryBaseTable tr {
+  border-bottom: 1px solid #f1f5f9;
+  background-color: #ffffff;
+}
+
+.tableRowZebraBg { 
+  background-color: #ffffff !important; 
+}
+
+.boldRowCellText { font-weight: 600; color: #1e293b; }
+.slateRowCellText { color: #475569; }
+.textCenterAlignHeader { text-align: center; }
+
+.monospaceIdRowCell {
+  font-family: monospace;
+  color: #0284c7;
+  font-size: 0.825rem;
+  background: #f0f9ff;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid #e0f2fe;
+  display: inline-block;
+}
+
+.badgeBaseStatus {
+  padding: 0.3rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.725rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.badgeActiveGreen { background: #d1fae5; color: #065f46; }
+.badgePendingRed { background: #fee2e2; color: #991b1b; }
+.badgeYesGold { background: #fef3c7; color: #92400e; }
+.badgeNoBlue { background: #e0f2fe; color: #0369a1; }
+
+.managementActionsBtnFlex {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.btnActionEditInline {
+  background: #3b82f6;
+  color: white;
+  border: none;
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: opacity 0.1s;
+}
+
+.btnActionDeleteInline {
+  background: #ef4444;
+  color: white;
+  border: none;
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: opacity 0.1s;
+}
+
+.btnActionEditInline:hover, .btnActionDeleteInline:hover {
+  opacity: 0.85;
+}
+
+.modalFixedOverlayContainer {
+  position: fixed;
+  top: 0; 
+  left: 0; 
+  right: 0; 
+  bottom: 0;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;      
+  justify-content: center;   
+  z-index: 9999;
+  padding: 1.5rem;
+  box-sizing: border-box;
+}
+
+.modalFormContentBox {
+  background: #ffffff;
+  padding: 2rem;
+  border-radius: 12px;
+  width: 100%;
+  max-width: 520px;          
+  box-sizing: border-box;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modalActionButtonsFlexEnd {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  margin-top: 1.5rem;
+}
+
+.btnModalCancel {
+  padding: 0.5rem 1rem;
+  background: #e2e8f0;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  color: #475569;
+  transition: background-color 0.15s;
+}
+
+.btnModalCancel:hover {
+  background-color: #cbd5e1;
+}
+
+.btnModalSaveConfirm {
+  padding: 0.5rem 1rem;
+  background: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background-color 0.15s;
+}
+
+.btnModalSaveConfirm:hover {
+  background-color: #2563eb;
+}
+
+.wrapper[data-theme='dark'] .summaryMetricCard,
+.wrapper[data-theme='dark'] .card,
+.wrapper[data-theme='dark'] .modalFormContentBox {
+  background-color: #1e293b !important;
+  color: #f8fafc !important;
+  border: 1px solid #334155 !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5) !important;
+}
+
+.wrapper[data-theme='dark'] .metricCardLabel,
+.wrapper[data-theme='dark'] .metricCardHintText,
+.wrapper[data-theme='dark'] .emptyTableNoticeText,
+.wrapper[data-theme='dark'] .slateRowCellText,
+.wrapper[data-theme='dark'] .btnCloseFormTextLink {
+  color: #94a3b8 !important;
+}
+
+.wrapper[data-theme='dark'] .metricCardValue,
+.wrapper[data-theme='dark'] .title,
+.wrapper[data-theme='dark'] .label,
+.wrapper[data-theme='dark'] .boldRowCellText,
+.wrapper[data-theme='dark'] h3 {
+  color: #f8fafc !important;
+}
+
+.wrapper[data-theme='dark'] .input {
+  background-color: #334155 !important;
+  color: #f8fafc !important;
+  border: 1px solid #475569 !important;
+}
+
+.wrapper[data-theme='dark'] .directoryBaseTable th {
+  color: #94a3b8 !important;
+  border-bottom: 2px solid #475569 !important;
+  background-color: #1e293b !important;
+}
+
+.wrapper[data-theme='dark'] .directoryBaseTable tr {
+  border-bottom: 1px solid #334155 !important;
+  background-color: #1e293b !important;
+}
+
+.wrapper[data-theme='dark'] .directoryBaseTable td {
+  color: #e2e8f0 !important;
+  background-color: #1e293b !important;
+}
+
+.wrapper[data-theme='dark'] .tableRowZebraBg {
+  background-color: #111827 !important;
+}
+
+.wrapper[data-theme='dark'] .btnSyncRefreshList {
+  background-color: #334155 !important;
+  color: #f8fafc !important;
+  border: 1px solid #475569 !important;
+}
+
+.wrapper[data-theme='dark'] .btnSyncRefreshList:hover {
+  background-color: #475569 !important;
+}
+
+.wrapper[data-theme='dark'] .monospaceIdRowCell {
+  color: #38bdf8 !important;
+  background: #0f172a !important;
+  border: 1px solid #1e293b !important;
+}
+
+@media (max-width: 768px) {
+  .metricsRowGrid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    width: 100%;
+  }
+
+  .card {
+    padding: 1rem;
+    border-radius: 6px;
+  }
+
+  .cardHeadingFlexSpace {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .title {
+    font-size: 1.1rem;
+  }
+
+  .actionBtnConsoleFlex {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .button {
+    width: 100%;
+    text-align: center;
+    padding: 0.8rem 1rem;
+  }
+
+  .modalFormContentBox {
+    padding: 1.25rem;
+    max-width: 95%;
+    margin: 0 auto;
+    border-radius: 8px;
+  }
+
+  .modalActionButtonsFlexEnd {
+    flex-direction: column-reverse;
+    gap: 0.5rem;
+  }
+
+  .modalActionButtonsFlexEnd button {
+    width: 100%;
+    padding: 0.75rem;
+  }
+
+  .inlineFormFlexWrap {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .flexOneMinWidth {
+    width: 100%;
+  }
+
+  .managementActionsBtnFlex {
+    flex-direction: column;
+    gap: 0.4rem;
+    width: 100%;
+  }
+
+  .btnActionEditInline, 
+  .btnActionDeleteInline {
+    width: 100%;
+    padding: 0.5rem;
+    box-sizing: border-box;
+    text-align: center;
+  }
+}
