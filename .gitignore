@@ -1,0 +1,27 @@
+node_modules
+.env
+.DS_Store
+package-lock
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage
+
+# OSX
+.DS_Store
+
+# IDEs
+.idea/
+.vscode/
+*.swp
